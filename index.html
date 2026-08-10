@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AR CHAMPION - Tournament Arena</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+/* =====================================================
+   AR CHAMPION — Design tokens
+   Palette: void #0B0E14 / surface #131826 / surface2 #1B2233
+   Accent violet #6C5CE7 / mint #00E5A0 / amber #FFB84D / danger #FF5C7A
+   Type: Sora (display) + Inter (body)
+===================================================== */
+:root{
+  --void:#0B0E14; --surface:#131826; --surface2:#1B2233; --surface3:#242D42;
+  --violet:#6C5CE7; --violet-d:#5546C8; --mint:#00E5A0; --amber:#FFB84D; --danger:#FF5C7A;
+  --text:#EDEFF5; --muted:#8A93A6; --border:#242C40;
+  --radius:18px; --radius-sm:12px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  background:var(--void); color:var(--text);
+  font-family:'Inter',sans-serif;
+  overscroll-behavior:none;
+  min-height:100vh;
+}
+h1,h2,h3,.display{font-family:'Sora',sans-serif;}
+button{font-family:'Inter',sans-serif; cursor:pointer;}
+input,select,textarea{font-family:'Inter',sans-serif;}
+::-webkit-scrollbar{display:none;}
+a{color:inherit;text-decoration:none;}
+.hidden{display:none !important;}
+
+/* ---------- Loading ---------- */
+#loadingScreen{position:fixed;inset:0;background:var(--void);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:14px;}
+#loadingScreen .logo{font-family:'Sora';font-weight:800;font-size:28px;letter-spacing:1px;}
+#loadingScreen .logo span{color:var(--mint);}
+.spinner{width:34px;height:34px;border:3px solid var(--surface3);border-top-color:var(--violet);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ---------- Auth Screen ---------- */
+#authScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;}
+.auth-card{width:100%;max-width:420px;}
+.auth-logo{text-align:center;margin-bottom:28px;}
+.auth-logo .mark{width:64px;height:64px;border-radius:20px;margin:0 auto 14px;background:linear-gradient(135deg,var(--violet),#8B7CF6);display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 12px 30px rgba(108,92,231,.35);}
+.auth-logo h1{font-size:26px;font-weight:800;margin:0;letter-spacing:.5px;}
+.auth-logo h1 span{color:var(--mint);}
+.auth-logo p{color:var(--muted);font-size:13px;margin:6px 0 0;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;}
+.field input, .field select, .field textarea{
+  width:100%;padding:14px 16px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);color:var(--text);font-size:14.5px;outline:none;transition:.2s;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--violet);background:var(--surface3);}
+.btn{
+  width:100%;padding:14px;border:none;border-radius:var(--radius-sm);font-weight:700;font-size:14.5px;
+  background:linear-gradient(135deg,var(--violet),#8B7CF6);color:#fff;transition:.15s;
+  box-shadow:0 8px 20px rgba(108,92,231,.3);
+}
+.btn:active{transform:scale(.97);}
+.btn.secondary{background:var(--surface2);box-shadow:none;border:1px solid var(--border);}
+.btn.mint{background:linear-gradient(135deg,var(--mint),#00C88C);box-shadow:0 8px 20px rgba(0,229,160,.25);}
+.btn.danger{background:linear-gradient(135deg,var(--danger),#E44365);box-shadow:0 8px 20px rgba(255,92,122,.25);}
+.btn.small{width:auto;padding:9px 16px;font-size:13px;}
+.btn:disabled{opacity:.5;pointer-events:none;}
+.switch-line{text-align:center;margin-top:18px;font-size:13.5px;color:var(--muted);}
+.switch-line b{color:var(--mint);font-weight:700;cursor:pointer;}
+.err-msg{background:rgba(255,92,122,.12);color:var(--danger);padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:14px;border:1px solid rgba(255,92,122,.3);}
+.admin-link{position:fixed;bottom:14px;right:16px;font-size:11px;color:var(--muted);opacity:.5;}
+
+/* ---------- App shell ---------- */
+#userPanel, #adminPanel{min-height:100vh;padding-bottom:90px;}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;padding:18px 18px 8px;
+  position:sticky;top:0;background:linear-gradient(var(--void) 80%,transparent);z-index:20;
+}
+.topbar h2{font-size:20px;margin:0;font-weight:800;}
+.avatar-btn{width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid var(--surface3);}
+.avatar-btn img{width:100%;height:100%;object-fit:cover;}
+
+.page{padding:6px 18px 20px;}
+.page-title{font-size:22px;font-weight:800;margin:8px 0 16px;}
+
+/* ---------- Wallet gradient card ---------- */
+.wallet-card{
+  background:linear-gradient(135deg,#6C5CE7 0%,#4834D4 55%,#341F97 100%);
+  border-radius:22px;padding:22px;position:relative;overflow:hidden;margin-bottom:18px;
+  box-shadow:0 16px 34px rgba(76,60,190,.35);
+}
+.wallet-card::after{content:'';position:absolute;width:180px;height:180px;background:rgba(255,255,255,.08);border-radius:50%;top:-70px;right:-50px;}
+.wallet-card .label{font-size:12.5px;opacity:.8;font-weight:600;}
+.wallet-card .amount{font-size:34px;font-weight:800;margin:6px 0 18px;font-family:'Sora';}
+.wallet-actions{display:flex;gap:10px;position:relative;z-index:2;}
+.wallet-actions button{flex:1;background:rgba(255,255,255,.16);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.25);color:#fff;padding:11px;border-radius:12px;font-weight:700;font-size:13.5px;}
+
+/* ---------- Cards ---------- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px;}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:22px 0 12px;}
+.section-head h3{font-size:16px;margin:0;font-weight:700;}
+.section-head .link{font-size:12.5px;color:var(--mint);font-weight:600;}
+
+.tourn-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:16px;}
+.tourn-card .img{height:130px;background-size:cover;background-position:center;position:relative;}
+.tourn-card .img .badge{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;color:var(--mint);}
+.tourn-card .img .joined-badge{position:absolute;top:10px;right:10px;background:var(--mint);color:#022;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800;}
+.tourn-card .body{padding:14px 16px;}
+.tourn-card .title{font-weight:700;font-size:15.5px;margin:0 0 6px;}
+.tourn-card .meta{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:12px;flex-wrap:wrap;}
+.tourn-card .meta span{display:flex;align-items:center;gap:5px;}
+.tourn-card .row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.tourn-card .price{font-weight:800;color:var(--mint);font-size:15px;}
+.tourn-card .price small{color:var(--muted);font-weight:500;font-size:11px;}
+.slots-bar{height:5px;background:var(--surface3);border-radius:10px;overflow:hidden;margin-bottom:10px;}
+.slots-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--mint));}
+
+.empty-state{text-align:center;padding:50px 20px;color:var(--muted);}
+.empty-state i{font-size:34px;margin-bottom:12px;display:block;color:var(--surface3);}
+
+/* ---------- Bottom Nav ---------- */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;background:rgba(19,24,38,.92);backdrop-filter:blur(14px);
+  border-top:1px solid var(--border);display:flex;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:50;
+}
+.bottom-nav .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;color:var(--muted);font-size:10.5px;font-weight:600;border:none;background:none;}
+.bottom-nav .nav-item i{font-size:19px;}
+.bottom-nav .nav-item.active{color:var(--mint);}
+
+.fab{
+  position:fixed;bottom:86px;right:20px;width:54px;height:54px;border-radius:50%;
+  background:linear-gradient(135deg,var(--violet),#8B7CF6);display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:20px;box-shadow:0 10px 24px rgba(108,92,231,.45);border:none;z-index:45;
+}
+
+/* ---------- Modal ---------- */
+.modal-overlay{position:fixed;inset:0;background:rgba(4,6,12,.68);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .25s;}
+.modal-overlay.show{opacity:1;pointer-events:auto;}
+.modal-sheet{
+  background:var(--surface);width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+  max-height:88vh;overflow-y:auto;transform:translateY(30px);transition:transform .28s cubic-bezier(.22,1,.36,1);
+}
+.modal-overlay.show .modal-sheet{transform:translateY(0);}
+.modal-sheet .handle{width:38px;height:4px;background:var(--surface3);border-radius:4px;margin:0 auto 16px;}
+.modal-title{font-size:18px;font-weight:800;margin:0 0 4px;}
+.modal-sub{font-size:12.5px;color:var(--muted);margin:0 0 18px;}
+.modal-close{position:absolute;top:18px;right:18px;background:var(--surface2);width:30px;height:30px;border-radius:50%;border:none;color:var(--muted);}
+
+/* transaction row */
+.txn-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+.txn-row:last-child{border-bottom:none;}
+.txn-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.txn-icon.in{background:rgba(0,229,160,.12);color:var(--mint);}
+.txn-icon.out{background:rgba(255,92,122,.12);color:var(--danger);}
+.txn-icon.pending{background:rgba(255,184,77,.12);color:var(--amber);}
+.txn-info{flex:1;min-width:0;}
+.txn-info .t1{font-size:13.5px;font-weight:600;}
+.txn-info .t2{font-size:11.5px;color:var(--muted);}
+.txn-amt{font-weight:800;font-size:14px;}
+.txn-amt.in{color:var(--mint);}
+.txn-amt.out{color:var(--danger);}
+.status-pill{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px;}
+.status-pill.pending{background:rgba(255,184,77,.15);color:var(--amber);}
+.status-pill.approved,.status-pill.completed{background:rgba(0,229,160,.15);color:var(--mint);}
+.status-pill.rejected{background:rgba(255,92,122,.15);color:var(--danger);}
+
+/* profile */
+.profile-head{display:flex;flex-direction:column;align-items:center;padding:20px 0 10px;}
+.profile-head img{width:88px;height:88px;border-radius:50%;border:3px solid var(--surface3);margin-bottom:12px;}
+.profile-head h3{margin:0;font-size:18px;font-weight:800;}
+.profile-head p{margin:4px 0 0;color:var(--muted);font-size:12.5px;}
+.list-item{display:flex;align-items:center;gap:14px;padding:14px 4px;border-bottom:1px solid var(--border);}
+.list-item:last-child{border-bottom:none;}
+.list-item i:first-child{width:34px;height:34px;background:var(--surface2);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--violet);font-size:14px;}
+.list-item .lbl{flex:1;font-size:14px;font-weight:600;}
+.list-item .chev{color:var(--muted);}
+
+/* match card room */
+.room-box{background:var(--surface2);border:1px dashed var(--border);border-radius:14px;padding:14px;margin-top:10px;}
+.room-box .rline{display:flex;justify-content:space-between;align-items:center;padding:6px 0;}
+.room-box .rline b{font-family:monospace;font-size:15px;letter-spacing:1px;}
+.locked-note{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;padding:10px 0;}
+
+/* ---------- Admin theme ---------- */
+#adminPanel{background:#080A10;}
+.admin-topbar{display:flex;align-items:center;justify-content:space-between;padding:18px;border-bottom:1px solid var(--border);}
+.admin-topbar h2{font-size:17px;margin:0;font-weight:800;}
+.admin-topbar h2 i{color:var(--mint);margin-right:6px;}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 18px 6px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;}
+.stat-card .n{font-size:24px;font-weight:800;font-family:'Sora';}
+.stat-card .l{font-size:11.5px;color:var(--muted);margin-top:4px;}
+.stat-card i{color:var(--violet);font-size:16px;margin-bottom:8px;display:block;}
+.admin-tabs{display:flex;gap:8px;padding:16px 18px 4px;overflow-x:auto;}
+.admin-tabs button{white-space:nowrap;background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:9px 15px;border-radius:20px;font-size:12.5px;font-weight:700;}
+.admin-tabs button.active{background:var(--violet);color:#fff;border-color:var(--violet);}
+.admin-list-item{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;}
+.admin-list-item .top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.admin-list-item .name{font-weight:700;font-size:14px;}
+.admin-list-item .sub{font-size:12px;color:var(--muted);margin-top:2px;}
+.admin-list-item .actions{display:flex;gap:8px;margin-top:12px;}
+.admin-list-item .actions button{flex:1;padding:9px;font-size:12.5px;border-radius:10px;}
+.admin-login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#080A10;}
+
+/* toast */
+#toast{position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-20px);background:var(--surface3);
+  color:var(--text);padding:12px 20px;border-radius:12px;font-size:13.5px;font-weight:600;z-index:999;opacity:0;
+  transition:.3s;box-shadow:0 10px 24px rgba(0,0,0,.4);display:flex;align-items:center;gap:8px;max-width:88%;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+#toast.ok i{color:var(--mint);} #toast.err i{color:var(--danger);}
+
+@media(min-width:600px){#userPanel,#adminPanel{max-width:520px;margin:0 auto;}}
+</style>
+</head>
+<body>
+
+<div id="loadingScreen"><div class="logo">VICE <span>VICTORY</span></div><div class="spinner"></div></div>
+<div id="toast"></div>
+
+<!-- ============ USER AUTH SCREEN ============ -->
+<div id="authScreen" class="hidden">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="mark"><i class="fa-solid fa-trophy"></i></div>
+      <h1>VICE <span>VICTORY</span></h1>
+      <p>Compete. Win. Get Paid.</p>
+    </div>
+    <div id="authError" class="err-msg hidden"></div>
+
+    <div id="loginForm">
+      <div class="field"><label>Email</label><input type="email" id="loginEmail" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input type="password" id="loginPassword" placeholder="••••••••"></div>
+      <button class="btn" onclick="handleLogin()">Log In</button>
+      <p class="switch-line">New here? <b onclick="toggleAuthForm('signup')">Create an account</b></p>
+    </div>
+
+    <div id="signupForm" class="hidden">
+      <div class="field"><label>Full Name</label><input type="text" id="signupName" placeholder="John Doe"></div>
+      <div class="field"><label>Email</label><input type="email" id="signupEmail" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input type="password" id="signupPassword" placeholder="Min 6 characters"></div>
+      <button class="btn mint" onclick="handleSignup()">Sign Up</button>
+      <p class="switch-line">Already a member? <b onclick="toggleAuthForm('login')">Log in</b></p>
+    </div>
+  </div>
+  <div class="admin-link" onclick="showAdminLogin()">Admin Login →</div>
+</div>
+
+<!-- ============ ADMIN LOGIN ============ -->
+<div id="adminLoginScreen" class="hidden">
+  <div class="admin-login-wrap">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="mark" style="background:linear-gradient(135deg,#1B2233,#242D42);"><i class="fa-solid fa-shield-halved" style="color:var(--mint);"></i></div>
+        <h1>Admin <span>Panel</span></h1>
+        <p>Authorized personnel only</p>
+      </div>
+      <div id="adminError" class="err-msg hidden"></div>
+      <div class="field"><label>Admin Password</label><input type="password" id="adminPassword" placeholder="••••••••"></div>
+      <button class="btn" onclick="handleAdminLogin()">Enter Dashboard</button>
+      <p class="switch-line"><b onclick="showAuthScreen()">← Back to user login</b></p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ USER PANEL ============ -->
+<div id="userPanel" class="hidden">
+
+  <!-- HOME -->
+  <div id="page-home" class="nav-page">
+    <div class="topbar">
+      <h2>Tournaments</h2>
+      <div class="avatar-btn" onclick="goTo('profile')"><img id="homeAvatar" src=""></div>
+    </div>
+    <div class="page">
+      <div class="wallet-card">
+        <div class="label">Wallet Balance</div>
+        <div class="amount">₹<span id="walletBalanceHome">0</span></div>
+        <div class="wallet-actions">
+          <button onclick="openDepositModal()"><i class="fa-solid fa-arrow-down"></i> Deposit</button>
+          <button onclick="openWithdrawModal()"><i class="fa-solid fa-arrow-up"></i> Withdraw</button>
+        </div>
+      </div>
+      <div class="section-head"><h3>Live & Upcoming</h3></div>
+      <div id="tournamentList"><div class="empty-state"><i class="fa-solid fa-gamepad"></i>Loading tournaments...</div></div>
+    </div>
+  </div>
+
+  <!-- MATCHES -->
+  <div id="page-matches" class="nav-page hidden">
+    <div class="topbar"><h2>My Matches</h2></div>
+    <div class="page">
+      <div id="matchesList"><div class="empty-state"><i class="fa-solid fa-list-check"></i>No joined matches yet</div></div>
+    </div>
+  </div>
+
+  <!-- WALLET -->
+  <div id="page-wallet" class="nav-page hidden">
+    <div class="topbar"><h2>Wallet</h2></div>
+    <div class="page">
+      <div class="wallet-card">
+        <div class="label">Available Balance</div>
+        <div class="amount">₹<span id="walletBalanceWallet">0</span></div>
+        <div class="wallet-actions">
+          <button onclick="openDepositModal()"><i class="fa-solid fa-arrow-down"></i> Deposit</button>
+          <button onclick="openWithdrawModal()"><i class="fa-solid fa-arrow-up"></i> Withdraw</button>
+        </div>
+      </div>
+      <div class="section-head"><h3>Transaction History</h3></div>
+      <div class="card" style="padding:6px 16px;"><div id="txnList"><div class="empty-state"><i class="fa-solid fa-receipt"></i>No transactions yet</div></div></div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div id="page-profile" class="nav-page hidden">
+    <div class="topbar"><h2>Profile</h2></div>
+    <div class="page">
+      <div class="profile-head">
+        <img id="profileAvatar" src="">
+        <h3 id="profileName">-</h3>
+        <p id="profileEmail">-</p>
+      </div>
+      <div class="card">
+        <div class="list-item" onclick="openEditProfileModal()"><i class="fa-solid fa-user-pen"></i><span class="lbl">Edit Profile</span><i class="fa-solid fa-chevron-right chev"></i></div>
+        <div class="list-item" onclick="goTo('wallet')"><i class="fa-solid fa-wallet"></i><span class="lbl">Wallet & Transactions</span><i class="fa-solid fa-chevron-right chev"></i></div>
+        <div class="list-item" onclick="goTo('matches')"><i class="fa-solid fa-trophy"></i><span class="lbl">My Matches</span><i class="fa-solid fa-chevron-right chev"></i></div>
+        <div class="list-item" onclick="openSupportModal()"><i class="fa-solid fa-headset"></i><span class="lbl">Help Center / Support</span><i class="fa-solid fa-chevron-right chev"></i></div>
+        <div class="list-item" onclick="openMyTicketsModal()"><i class="fa-solid fa-ticket"></i><span class="lbl">My Support Tickets</span><i class="fa-solid fa-chevron-right chev"></i></div>
+        <div class="list-item" onclick="handleLogout()"><i class="fa-solid fa-right-from-bracket" style="color:var(--danger);"></i><span class="lbl" style="color:var(--danger);">Log Out</span></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="fab" onclick="goTo('home')"><i class="fa-solid fa-plus"></i></button>
+
+  <div class="bottom-nav">
+    <button class="nav-item active" data-page="home" onclick="goTo('home')"><i class="fa-solid fa-house"></i>Home</button>
+    <button class="nav-item" data-page="matches" onclick="goTo('matches')"><i class="fa-solid fa-medal"></i>Matches</button>
+    <button class="nav-item" data-page="wallet" onclick="goTo('wallet')"><i class="fa-solid fa-wallet"></i>Wallet</button>
+    <button class="nav-item" data-page="profile" onclick="goTo('profile')"><i class="fa-solid fa-user"></i>Profile</button>
+  </div>
+</div>
+
+<!-- ============ ADMIN PANEL ============ -->
+<div id="adminPanel" class="hidden">
+  <div class="admin-topbar">
+    <h2><i class="fa-solid fa-shield-halved"></i>VICE VICTORY Admin</h2>
+    <button class="btn danger small" onclick="handleAdminLogout()">Logout</button>
+  </div>
+  <div class="stat-grid">
+    <div class="stat-card"><i class="fa-solid fa-users"></i><div class="n" id="statTotalUsers">0</div><div class="l">Total Users</div></div>
+    <div class="stat-card"><i class="fa-solid fa-arrow-down"></i><div class="n" id="statPendingDeposits">0</div><div class="l">Pending Deposits</div></div>
+    <div class="stat-card"><i class="fa-solid fa-arrow-up"></i><div class="n" id="statPendingWithdrawals">0</div><div class="l">Pending Withdrawals</div></div>
+    <div class="stat-card"><i class="fa-solid fa-gamepad"></i><div class="n" id="statTournaments">0</div><div class="l">Tournaments</div></div>
+  </div>
+  <div class="admin-tabs">
+    <button class="active" data-tab="tournaments" onclick="switchAdminTab('tournaments')">Tournaments</button>
+    <button data-tab="deposits" onclick="switchAdminTab('deposits')">Deposits</button>
+    <button data-tab="withdrawals" onclick="switchAdminTab('withdrawals')">Withdrawals</button>
+    <button data-tab="users" onclick="switchAdminTab('users')">Users</button>
+    <button data-tab="support" onclick="switchAdminTab('support')">Support</button>
+    <button data-tab="settings" onclick="switchAdminTab('settings')">Settings</button>
+  </div>
+
+  <div class="page">
+    <div id="tab-tournaments" class="admin-tab">
+      <button class="btn small" style="width:100%;margin-bottom:14px;" onclick="openTournamentFormModal()"><i class="fa-solid fa-plus"></i> Create Tournament</button>
+      <div id="adminTournamentList"></div>
+    </div>
+    <div id="tab-deposits" class="admin-tab hidden"><div id="adminDepositList"></div></div>
+    <div id="tab-withdrawals" class="admin-tab hidden"><div id="adminWithdrawList"></div></div>
+    <div id="tab-users" class="admin-tab hidden">
+      <div class="field"><input type="text" id="userSearchInput" placeholder="Search by name or email..." oninput="renderAdminUsers()"></div>
+      <div id="adminUserList"></div>
+    </div>
+    <div id="tab-support" class="admin-tab hidden"><div id="adminSupportList"></div></div>
+    <div id="tab-settings" class="admin-tab hidden">
+      <div class="card">
+        <div class="field"><label>UPI ID</label><input type="text" id="settingsUpi" placeholder="yourname@upi"></div>
+        <div class="field"><label>QR Code Image URL</label><input type="text" id="settingsQr" placeholder="https://..."></div>
+        <button class="btn mint" onclick="saveSettings()">Save Payment Settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL ROOT ============ -->
+<div id="modalOverlay" class="modal-overlay" onclick="if(event.target===this) closeModal()">
+  <div class="modal-sheet" id="modalSheet"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* =====================================================
+   FIREBASE CONFIG — replace with your own project config
+   (Firebase Console → Project Settings → General → Your apps)
+===================================================== */
+
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDrT7JMJRXABGIOKJapx99h0k36ebEz7WU",
+    authDomain: "arshadpay-c45f3.firebaseapp.com",
+    projectId: "arshadpay-c45f3",
+    storageBucket: "arshadpay-c45f3.firebasestorage.app",
+    messagingSenderId: "413470428297",
+    appId: "1:413470428297:web:9ba4831a095508cd040a58"
+  };
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+/* Admin account: sign in through real Firebase Authentication (not just a
+   local password check) so Firestore security rules can verify request.auth.
+   Create this user once in Firebase Console -> Authentication -> Users. */
+const ADMIN_EMAIL = "admin@arcapp.local";
+
+/* ---------------- Global state ---------------- */
+let currentUser = null;      // firebase auth user
+let currentUserData = null;  // Firestore users/{uid} doc data
+let tournaments = [];
+let myMatches = [];
+let myTxns = [];
+let paymentSettings = { upiId: "", qrImageUrl: "" };
+let unsubscribers = [];
+let adminUnsubscribers = [];
+let adminTournamentsCache = [];
+let adminUsersCache = [];
+
+/* ---------------- Utilities ---------------- */
+function toast(msg, type='ok'){
+  const t = document.getElementById('toast');
+  t.className = 'show ' + type;
+  t.innerHTML = `<i class="fa-solid fa-${type==='ok'?'circle-check':'circle-exclamation'}"></i> ${msg}`;
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(()=>{ t.className=''; }, 2600);
+}
+function fmtMoney(n){ return Number(n||0).toLocaleString('en-IN'); }
+function fmtDate(ts){
+  if(!ts) return '-';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+}
+function avatarUrl(name){ return `https://ui-avatars.com/api/?name=${encodeURIComponent(name||'Player')}&background=6C5CE7&color=fff&bold=true`; }
+function esc(s){ return (s||'').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function openModal(html){
+  document.getElementById('modalSheet').innerHTML = `<div class="handle"></div><button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>${html}`;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('show'); }
+
+/* ---------------- Auth screen toggling ---------------- */
+function toggleAuthForm(which){
+  document.getElementById('authError').classList.add('hidden');
+  document.getElementById('loginForm').classList.toggle('hidden', which!=='login');
+  document.getElementById('signupForm').classList.toggle('hidden', which!=='signup');
+}
+function showAuthScreen(){
+  document.getElementById('adminLoginScreen').classList.add('hidden');
+  document.getElementById('authScreen').classList.remove('hidden');
+}
+function showAdminLogin(){
+  document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('adminLoginScreen').classList.remove('hidden');
+}
+
+/* ---------------- Signup / Login / Logout ---------------- */
+async function handleSignup(){
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const password = document.getElementById('signupPassword').value;
+  const errEl = document.getElementById('authError');
+  errEl.classList.add('hidden');
+  if(!name || !email || password.length < 6){
+    errEl.textContent = 'Please fill all fields. Password must be 6+ characters.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  try{
+    const cred = await auth.createUserWithEmailAndPassword(email, password);
+    await db.collection('users').doc(cred.user.uid).set({
+      name, email, wallet: 0, phone: '', avatar: '',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    toast('Account created! Welcome aboard 🎉');
+  }catch(e){
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+  }
+}
+async function handleLogin(){
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('authError');
+  errEl.classList.add('hidden');
+  if(!email || !password){
+    errEl.textContent = 'Enter email and password.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  try{
+    await auth.signInWithEmailAndPassword(email, password);
+  }catch(e){
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+  }
+}
+function handleLogout(){
+  detachUserListeners();
+  auth.signOut();
+}
+
+/* ---------------- Admin auth (real Firebase Auth, gated by email) ---------------- */
+async function handleAdminLogin(){
+  const pass = document.getElementById('adminPassword').value;
+  const errEl = document.getElementById('adminError');
+  errEl.classList.add('hidden');
+  try{
+    await auth.signInWithEmailAndPassword(ADMIN_EMAIL, pass);
+    // onAuthStateChanged will detect ADMIN_EMAIL and show the admin panel.
+  } catch(e){
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+  }
+}
+function handleAdminLogout(){
+  detachAdminListeners();
+  auth.signOut();
+}
+
+/* ---------------- Auth state observer ---------------- */
+auth.onAuthStateChanged(async (user) => {
+  document.getElementById('loadingScreen').classList.add('hidden');
+  if(user && user.email === ADMIN_EMAIL){
+    // Signed in as the admin account
+    currentUser = null;
+    detachUserListeners();
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('adminLoginScreen').classList.add('hidden');
+    document.getElementById('userPanel').classList.add('hidden');
+    document.getElementById('adminPanel').classList.remove('hidden');
+    initAdminListeners();
+  } else if(user){
+    currentUser = user;
+    detachAdminListeners();
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('adminLoginScreen').classList.add('hidden');
+    document.getElementById('adminPanel').classList.add('hidden');
+    document.getElementById('userPanel').classList.remove('hidden');
+    initUserListeners();
+  } else {
+    currentUser = null;
+    document.getElementById('userPanel').classList.add('hidden');
+    document.getElementById('adminPanel').classList.add('hidden');
+    showAuthScreen();
+  }
+});
+
+/* ---------------- Navigation (user panel) ---------------- */
+function goTo(page){
+  document.querySelectorAll('.nav-page').forEach(p => p.classList.add('hidden'));
+  document.getElementById('page-'+page).classList.remove('hidden');
+  document.querySelectorAll('.bottom-nav .nav-item').forEach(b => b.classList.toggle('active', b.dataset.page===page));
+}
+
+/* ---------------- Real-time listeners: USER ---------------- */
+function detachUserListeners(){ unsubscribers.forEach(u=>u()); unsubscribers = []; }
+
+function initUserListeners(){
+  detachUserListeners();
+  const uid = currentUser.uid;
+
+  // user profile / wallet
+  unsubscribers.push(db.collection('users').doc(uid).onSnapshot(doc=>{
+    currentUserData = doc.data() || {};
+    renderProfile();
+  }));
+
+  // tournaments
+  unsubscribers.push(db.collection('tournaments').orderBy('startTime','asc').onSnapshot(snap=>{
+    tournaments = snap.docs.map(d=>({id:d.id, ...d.data()}));
+    renderTournaments();
+    renderMatches(); // room info may depend on tournament data
+  }, err=>{ console.error(err); toast('Could not load tournaments: '+err.message,'err'); }));
+
+  // my matches
+  unsubscribers.push(db.collection('my_matches').where('userId','==',uid).orderBy('joinedAt','desc').onSnapshot(snap=>{
+    myMatches = snap.docs.map(d=>({id:d.id, ...d.data()}));
+    renderMatches();
+  }, err=>{ console.error(err); toast('Could not load matches: '+err.message,'err'); }));
+
+  // transactions
+  unsubscribers.push(db.collection('transactions').where('userId','==',uid).orderBy('createdAt','desc').onSnapshot(snap=>{
+    myTxns = snap.docs.map(d=>({id:d.id, ...d.data()}));
+    renderTxns();
+  }, err=>{ console.error(err); toast('Could not load transactions: '+err.message,'err'); }));
+
+  // payment settings (for deposit modal QR/UPI)
+  unsubscribers.push(db.collection('settings').doc('payment').onSnapshot(doc=>{
+    paymentSettings = doc.data() || {upiId:'',qrImageUrl:''};
+  }, err=>{ console.error(err); toast('Could not load payment settings: '+err.message,'err'); }));
+}
+
+/* ---------------- Render: profile & wallet ---------------- */
+function renderProfile(){
+  if(!currentUserData) return;
+  const av = currentUserData.avatar || avatarUrl(currentUserData.name);
+  document.getElementById('homeAvatar').src = av;
+  document.getElementById('profileAvatar').src = av;
+  document.getElementById('profileName').textContent = currentUserData.name || 'Player';
+  document.getElementById('profileEmail').textContent = currentUserData.email || '';
+  const bal = fmtMoney(currentUserData.wallet);
+  document.getElementById('walletBalanceHome').textContent = bal;
+  document.getElementById('walletBalanceWallet').textContent = bal;
+}
+
+/* ---------------- Render: tournaments ---------------- */
+function renderTournaments(){
+  const el = document.getElementById('tournamentList');
+  if(!tournaments.length){
+    el.innerHTML = `<div class="empty-state"><i class="fa-solid fa-gamepad"></i>No tournaments live right now. Check back soon.</div>`;
+    return;
+  }
+  el.innerHTML = tournaments.map(t=>{
+    const joined = myMatches.some(m=>m.tournamentId===t.id);
+    const pct = t.maxSlots ? Math.min(100, Math.round(((t.joinedCount||0)/t.maxSlots)*100)) : 0;
+    const img = t.imageUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(t.game||'AR')}&size=256&background=1B2233&color=6C5CE7`;
+    return `
+    <div class="tourn-card">
+      <div class="img" style="background-image:url('${esc(img)}')">
+        <div class="badge"><i class="fa-solid fa-gamepad"></i> ${esc(t.game||'Game')}</div>
+        ${t.winnerId ? `<div class="joined-badge" style="background:var(--amber);color:#2a1a00;"><i class="fa-solid fa-trophy"></i> ${esc(t.winnerName)} Won</div>` : (joined?'<div class="joined-badge"><i class="fa-solid fa-check"></i> Joined</div>':'')}
+      </div>
+      <div class="body">
+        <p class="title">${esc(t.title||'Untitled Tournament')}</p>
+        <div class="meta">
+          <span><i class="fa-regular fa-clock"></i> ${fmtDate(t.startTime)}</span>
+          <span><i class="fa-solid fa-users"></i> ${t.joinedCount||0}/${t.maxSlots||'-'}</span>
+        </div>
+        <div class="slots-bar"><i style="width:${pct}%"></i></div>
+        <div class="row">
+          <div class="price">₹${fmtMoney(t.entryFee)}<small> Entry</small></div>
+          <div class="price" style="color:var(--amber);">₹${fmtMoney(t.prizePool)}<small> Prize</small></div>
+          ${joined
+            ? `<button class="btn secondary small" onclick="goTo('matches')">View</button>`
+            : t.winnerId ? `<span class="status-pill rejected">Ended</span>` : `<button class="btn small" onclick="joinTournament('${t.id}')">Join</button>`}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------------- Join tournament logic ---------------- */
+async function joinTournament(tournamentId){
+  if(!currentUser) return;
+  const uid = currentUser.uid;
+  const t = tournaments.find(x=>x.id===tournamentId);
+  if(!t) return toast('Tournament not found', 'err');
+
+  if(myMatches.some(m=>m.tournamentId===tournamentId)){
+    return toast('You already joined this tournament', 'err');
+  }
+  if((t.joinedCount||0) >= (t.maxSlots||Infinity)){
+    return toast('Tournament is full', 'err');
+  }
+  if((currentUserData.wallet||0) < (t.entryFee||0)){
+    return toast('Insufficient wallet balance. Please deposit.', 'err');
+  }
+
+  try{
+    await db.runTransaction(async (tx)=>{
+      const userRef = db.collection('users').doc(uid);
+      const tournRef = db.collection('tournaments').doc(tournamentId);
+      // re-check duplicate join inside transaction
+      const dupSnap = await db.collection('my_matches')
+        .where('userId','==',uid).where('tournamentId','==',tournamentId).limit(1).get();
+      if(!dupSnap.empty) throw new Error('Already joined this tournament');
+
+      const userSnap = await tx.get(userRef);
+      const tournSnap = await tx.get(tournRef);
+      const userData = userSnap.data();
+      const tournData = tournSnap.data();
+      const fee = tournData.entryFee || 0;
+      if((userData.wallet||0) < fee) throw new Error('Insufficient balance');
+      if((tournData.joinedCount||0) >= (tournData.maxSlots||Infinity)) throw new Error('Tournament full');
+
+      tx.update(userRef, { wallet: firebase.firestore.FieldValue.increment(-fee) });
+      tx.update(tournRef, { joinedCount: firebase.firestore.FieldValue.increment(1) });
+
+      const matchRef = db.collection('my_matches').doc();
+      tx.set(matchRef, {
+        userId: uid, tournamentId, tournamentTitle: tournData.title||'',
+        entryFee: fee, status:'joined', joinedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      const txnRef = db.collection('transactions').doc();
+      tx.set(txnRef, {
+        userId: uid, type:'entry_fee', amount: fee, direction:'out', status:'completed',
+        note: `Joined ${tournData.title||'tournament'}`, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+    toast('Joined successfully! Good luck 🏆');
+  }catch(e){
+    toast(e.message || 'Could not join tournament', 'err');
+  }
+}
+
+/* ---------------- Render: my matches (with room unlock logic) ---------------- */
+function renderMatches(){
+  const el = document.getElementById('matchesList');
+  if(!myMatches.length){
+    el.innerHTML = `<div class="empty-state"><i class="fa-solid fa-list-check"></i>No joined matches yet. Head to Home to join one!</div>`;
+    return;
+  }
+  el.innerHTML = myMatches.map(m=>{
+    const t = tournaments.find(x=>x.id===m.tournamentId) || {};
+    const hasRoom = t.roomId && t.roomId.toString().trim() !== '';
+    const statusClass = m.status==='won' ? 'approved' : m.status==='lost' ? 'rejected' : 'approved';
+    return `
+    <div class="card">
+      <div class="row" style="margin-bottom:8px;">
+        <p class="title" style="margin:0;font-weight:700;">${esc(m.tournamentTitle||t.title||'Match')}</p>
+        <span class="status-pill ${statusClass}">${esc(m.status||'joined')}</span>
+      </div>
+      <div class="meta"><span><i class="fa-regular fa-clock"></i> ${fmtDate(t.startTime)}</span></div>
+      ${m.status==='won' ? `
+        <div class="room-box" style="border-color:var(--amber);border-style:solid;">
+          <div class="rline" style="justify-content:flex-start;gap:8px;color:var(--amber);font-weight:700;">
+            <i class="fa-solid fa-trophy"></i> You won! ₹${fmtMoney(t.prizeAwarded!=null?t.prizeAwarded:t.prizePool)} credited to your wallet.
+          </div>
+        </div>
+      ` : ''}
+      ${hasRoom ? `
+        <div class="room-box">
+          <div class="rline"><span style="color:var(--muted);font-size:12.5px;">Room ID</span><b>${esc(t.roomId)}</b></div>
+          <div class="rline"><span style="color:var(--muted);font-size:12.5px;">Password</span><b>${esc(t.roomPassword||'-')}</b></div>
+        </div>
+      ` : m.status==='joined' ? `
+        <div class="locked-note"><i class="fa-solid fa-lock"></i> Room ID & Password will unlock once the admin sets them, shortly before match time.</div>
+      ` : ''}
+    </div>`;
+  }).join('');
+}
+
+/* ---------------- Render: transactions ---------------- */
+function renderTxns(){
+  const el = document.getElementById('txnList');
+  if(!myTxns.length){
+    el.innerHTML = `<div class="empty-state"><i class="fa-solid fa-receipt"></i>No transactions yet</div>`;
+    return;
+  }
+  el.innerHTML = myTxns.map(t=>{
+    const isIn = t.direction === 'in';
+    const iconClass = t.status==='pending' ? 'pending' : (isIn?'in':'out');
+    const icon = t.type==='deposit' ? 'arrow-down' : t.type==='withdraw' ? 'arrow-up' : t.type==='refund' ? 'rotate-left' : 'trophy';
+    return `
+    <div class="txn-row">
+      <div class="txn-icon ${iconClass}"><i class="fa-solid fa-${icon}"></i></div>
+      <div class="txn-info">
+        <div class="t1">${esc(t.note || t.type)}</div>
+        <div class="t2">${fmtDate(t.createdAt)}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="txn-amt ${isIn?'in':'out'}">${isIn?'+':'-'}₹${fmtMoney(t.amount)}</div>
+        ${t.status && t.status!=='completed' ? `<span class="status-pill ${esc(t.status)}">${esc(t.status)}</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------------- Deposit modal ---------------- */
+function openDepositModal(){
+  const hasUpi = !!paymentSettings.upiId;
+  const hasQr = !!paymentSettings.qrImageUrl;
+  let payBlock;
+  if(!hasUpi && !hasQr){
+    payBlock = `<div class="err-msg">Payment details not set up yet by admin. Contact support.</div>`;
+  } else {
+    payBlock = `<div class="card" style="text-align:center;">
+      ${hasQr ? `<img src="${esc(paymentSettings.qrImageUrl)}" alt="Payment QR"
+          style="width:160px;height:160px;border-radius:12px;margin-bottom:10px;object-fit:contain;background:#fff;"
+          onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'err-msg',textContent:'QR image failed to load — check the URL is a direct image link.'}))">` : ''}
+      ${hasUpi ? `<p style="margin:0;font-size:13px;color:var(--muted);">Pay to UPI ID</p>
+      <p style="margin:2px 0 0;font-weight:800;font-size:15px;">${esc(paymentSettings.upiId)}</p>` : ''}
+    </div>`;
+  }
+  openModal(`
+    <p class="modal-title">Deposit Funds</p>
+    <p class="modal-sub">Pay via UPI, then submit the UTR/reference number for verification.</p>
+    ${payBlock}
+    <div class="field"><label>Amount (₹)</label><input type="number" id="depAmount" placeholder="e.g. 500" min="1"></div>
+    <div class="field"><label>UTR / Transaction Reference Number</label><input type="text" id="depUtr" placeholder="12-digit UTR number"></div>
+    <button class="btn mint" onclick="submitDeposit()">Submit Deposit Request</button>
+  `);
+}
+async function submitDeposit(){
+  const amount = Number(document.getElementById('depAmount').value);
+  const utr = document.getElementById('depUtr').value.trim();
+  if(!amount || amount <= 0) return toast('Enter a valid amount', 'err');
+  if(!utr) return toast('UTR number is required', 'err');
+  try{
+    await db.collection('wallet_requests').add({
+      userId: currentUser.uid, type:'deposit', amount, utr, status:'pending',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    await db.collection('transactions').add({
+      userId: currentUser.uid, type:'deposit', amount, direction:'in', status:'pending',
+      note:'Deposit request submitted', createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    closeModal();
+    toast('Deposit request submitted for review');
+  }catch(e){ toast(e.message, 'err'); }
+}
+
+/* ---------------- Withdraw modal ---------------- */
+function openWithdrawModal(){
+  openModal(`
+    <p class="modal-title">Withdraw Funds</p>
+    <p class="modal-sub">Minimum withdrawal ₹500. Amount will be held until admin approval.</p>
+    <div class="field"><label>Amount (₹)</label><input type="number" id="wdAmount" placeholder="Minimum 500" min="500"></div>
+    <div class="field"><label>UPI ID to receive funds</label><input type="text" id="wdUpi" placeholder="yourname@upi"></div>
+    <button class="btn danger" onclick="submitWithdraw()">Submit Withdrawal Request</button>
+  `);
+}
+async function submitWithdraw(){
+  const amount = Number(document.getElementById('wdAmount').value);
+  const upi = document.getElementById('wdUpi').value.trim();
+  if(!amount || amount < 500) return toast('Minimum withdrawal is ₹500', 'err');
+  if(!upi) return toast('Enter your UPI ID', 'err');
+  if((currentUserData.wallet||0) < amount) return toast('Insufficient wallet balance', 'err');
+
+  try{
+    await db.runTransaction(async(tx)=>{
+      const userRef = db.collection('users').doc(currentUser.uid);
+      const userSnap = await tx.get(userRef);
+      if((userSnap.data().wallet||0) < amount) throw new Error('Insufficient wallet balance');
+      tx.update(userRef, { wallet: firebase.firestore.FieldValue.increment(-amount) });
+
+      const reqRef = db.collection('wallet_requests').doc();
+      tx.set(reqRef, {
+        userId: currentUser.uid, type:'withdraw', amount, upi, status:'pending',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      const txnRef = db.collection('transactions').doc();
+      tx.set(txnRef, {
+        userId: currentUser.uid, type:'withdraw', amount, direction:'out', status:'pending',
+        note:'Withdrawal request submitted', createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+    closeModal();
+    toast('Withdrawal request submitted');
+  }catch(e){ toast(e.message, 'err'); }
+}
+
+/* ---------------- Edit profile modal ---------------- */
+function openEditProfileModal(){
+  openModal(`
+    <p class="modal-title">Edit Profile</p>
+    <div class="field"><label>Full Name</label><input type="text" id="editName" value="${esc(currentUserData.name)}"></div>
+    <div class="field"><label>Phone</label><input type="text" id="editPhone" value="${esc(currentUserData.phone||'')}" placeholder="+91 9xxxxxxxxx"></div>
+    <button class="btn" onclick="saveProfile()">Save Changes</button>
+  `);
+}
+async function saveProfile(){
+  const name = document.getElementById('editName').value.trim();
+  const phone = document.getElementById('editPhone').value.trim();
+  if(!name) return toast('Name cannot be empty', 'err');
+  try{
+    await db.collection('users').doc(currentUser.uid).update({ name, phone, avatar: avatarUrl(name) });
+    closeModal();
+    toast('Profile updated');
+  }catch(e){ toast(e.message, 'err'); }
+}
+
+/* ---------------- Support / Help Center ---------------- */
+function openSupportModal(){
+  openModal(`
+    <p class="modal-title">Contact Support</p>
+    <p class="modal-sub">Describe your issue and our team will get back to you.</p>
+    <div class="field"><label>Subject</label><input type="text" id="ticketSubject" placeholder="e.g. Deposit not credited"></div>
+    <div class="field"><label>Message</label><textarea id="ticketMessage" rows="4" placeholder="Explain your issue..."></textarea></div>
+    <button class="btn" onclick="submitTicket()">Submit Ticket</button>
+  `);
+}
+async function submitTicket(){
+  const subject = document.getElementById('ticketSubject').value.trim();
+  const message = document.getElementById('ticketMessage').value.trim();
+  if(!subject || !message) return toast('Please fill all fields', 'err');
+  try{
+    await db.collection('support_tickets').add({
+      userId: currentUser.uid, userName: currentUserData.name||'', userEmail: currentUserData.email||'',
+      subject, message, status:'open', reply:'', createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    closeModal();
+    toast('Support ticket submitted');
+  }catch(e){ toast(e.message, 'err'); }
+}
+async function openMyTicketsModal(){
+  try{
+    const snap = await db.collection('support_tickets').where('userId','==',currentUser.uid).orderBy('createdAt','desc').get();
+    const tickets = snap.docs.map(d=>({id:d.id,...d.data()}));
+    const rows = tickets.length ? tickets.map(t=>`
+      <div class="card">
+        <div class="row" style="margin-bottom:6px;"><b>${esc(t.subject)}</b><span class="status-pill ${t.status==='open'?'pending':'approved'}">${esc(t.status)}</span></div>
+        <p style="font-size:13px;color:var(--muted);margin:0 0 8px;">${esc(t.message)}</p>
+        ${t.reply ? `<div style="background:var(--surface2);border-radius:10px;padding:10px;font-size:12.5px;"><b style="color:var(--mint);">Support:</b> ${esc(t.reply)}</div>` : ''}
+      </div>`).join('') : `<div class="empty-state"><i class="fa-solid fa-ticket"></i>No tickets yet</div>`;
+    openModal(`<p class="modal-title">My Support Tickets</p>${rows}`);
+  }catch(e){
+    console.error('my tickets error:', e);
+    toast('Could not load tickets: ' + e.message, 'err');
+  }
+}
+
+/* =====================================================================
+   ADMIN PANEL LOGIC
+===================================================================== */
+function detachAdminListeners(){ adminUnsubscribers.forEach(u=>u()); adminUnsubscribers = []; }
+
+function initAdminListeners(){
+  detachAdminListeners();
+
+  adminUnsubscribers.push(db.collection('users').onSnapshot(snap=>{
+    adminUsersCache = snap.docs.map(d=>({id:d.id,...d.data()}));
+    document.getElementById('statTotalUsers').textContent = adminUsersCache.length;
+    renderAdminUsers();
+  }, err=>{
+    console.error('users listener error:', err);
+    toast('Could not load users: ' + err.message, 'err');
+  }));
+
+  adminUnsubscribers.push(db.collection('tournaments').orderBy('startTime','desc').onSnapshot(snap=>{
+    adminTournamentsCache = snap.docs.map(d=>({id:d.id,...d.data()}));
+    document.getElementById('statTournaments').textContent = adminTournamentsCache.length;
+    renderAdminTournaments();
+  }, err=>{
+    console.error('tournaments listener error:', err);
+    toast('Could not load tournaments: ' + err.message, 'err');
+  }));
+
+  // Single listener on the whole collection (ordered by createdAt only — no
+  // composite index required), then split into deposit/withdraw client-side.
+  adminUnsubscribers.push(db.collection('wallet_requests').orderBy('createdAt','desc').onSnapshot(snap=>{
+    const all = snap.docs.map(d=>({id:d.id,...d.data()}));
+    const deposits = all.filter(x=>x.type==='deposit');
+    const withdrawals = all.filter(x=>x.type==='withdraw');
+    document.getElementById('statPendingDeposits').textContent = deposits.filter(x=>x.status==='pending').length;
+    document.getElementById('statPendingWithdrawals').textContent = withdrawals.filter(x=>x.status==='pending').length;
+    renderAdminRequests('adminDepositList', deposits, 'deposit');
+    renderAdminRequests('adminWithdrawList', withdrawals, 'withdraw');
+  }, err=>{
+    console.error('wallet_requests listener error:', err);
+    toast('Could not load wallet requests: ' + err.message, 'err');
+  }));
+
+  adminUnsubscribers.push(db.collection('support_tickets').orderBy('createdAt','desc').onSnapshot(snap=>{
+    renderAdminSupport(snap.docs.map(d=>({id:d.id,...d.data()})));
+  }, err=>{
+    console.error('support_tickets listener error:', err);
+    toast('Could not load support tickets: ' + err.message, 'err');
+  }));
+
+  db.collection('settings').doc('payment').get().then(doc=>{
+    const d = doc.data() || {};
+    document.getElementById('settingsUpi').value = d.upiId || '';
+    document.getElementById('settingsQr').value = d.qrImageUrl || '';
+  });
+}
+
+function switchAdminTab(tab){
+  document.querySelectorAll('.admin-tab').forEach(t=>t.classList.add('hidden'));
+  document.getElementById('tab-'+tab).classList.remove('hidden');
+  document.querySelectorAll('.admin-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+}
+
+function userNameById(uid){
+  const u = adminUsersCache.find(x=>x.id===uid);
+  return u ? (u.name||u.email) : uid;
+}
+
+/* ---- Tournaments admin ---- */
+function renderAdminTournaments(){
+  const el = document.getElementById('adminTournamentList');
+  if(!adminTournamentsCache.length){ el.innerHTML = `<div class="empty-state"><i class="fa-solid fa-gamepad"></i>No tournaments created yet</div>`; return; }
+  el.innerHTML = adminTournamentsCache.map(t=>`
+    <div class="admin-list-item">
+      <div class="top-row">
+        <div><div class="name">${esc(t.title)}</div><div class="sub">${esc(t.game)} • ${fmtDate(t.startTime)} • ${t.joinedCount||0}/${t.maxSlots} joined</div></div>
+        <span class="status-pill ${t.status==='closed'?'rejected':'approved'}">${esc(t.status||'open')}</span>
+      </div>
+      <div class="sub" style="margin-top:6px;">Entry ₹${fmtMoney(t.entryFee)} • Prize ₹${fmtMoney(t.prizePool)} • Room: ${t.roomId?esc(t.roomId):'not set'}</div>
+      ${t.winnerId ? `<div class="sub" style="margin-top:4px;color:var(--amber);"><i class="fa-solid fa-trophy"></i> Winner: ${esc(t.winnerName)} (₹${fmtMoney(t.prizeAwarded!=null?t.prizeAwarded:t.prizePool)} paid)</div>` : ''}
+      <div class="actions">
+        <button class="btn secondary small" onclick="openTournamentFormModal('${t.id}')">Edit</button>
+        <button class="btn secondary small" onclick="openRoomUpdateModal('${t.id}')">Room Info</button>
+        <button class="btn mint small" onclick="openDeclareWinnerModal('${t.id}')">${t.winnerId?'Change Winner':'Declare Winner'}</button>
+        <button class="btn danger small" onclick="deleteTournament('${t.id}')">Delete</button>
+      </div>
+    </div>`).join('');
+}
+
+function openTournamentFormModal(id){
+  const t = id ? adminTournamentsCache.find(x=>x.id===id) : null;
+  const toISO = (ts)=>{ if(!ts) return ''; const d = ts.toDate ? ts.toDate() : new Date(ts); return d.toISOString().slice(0,16); };
+  openModal(`
+    <p class="modal-title">${t?'Edit':'Create'} Tournament</p>
+    <div class="field"><label>Title</label><input id="tfTitle" value="${t?esc(t.title):''}" placeholder="Free Fire Solo Showdown"></div>
+    <div class="field"><label>Game</label><input id="tfGame" value="${t?esc(t.game):''}" placeholder="Free Fire / BGMI / Valorant"></div>
+    <div class="field"><label>Image URL</label><input id="tfImage" value="${t?esc(t.imageUrl||''):''}" placeholder="https://..."></div>
+    <div class="field"><label>Entry Fee (₹)</label><input type="number" id="tfEntry" value="${t?t.entryFee:''}"></div>
+    <div class="field"><label>Prize Pool (₹)</label><input type="number" id="tfPrize" value="${t?t.prizePool:''}"></div>
+    <div class="field"><label>Max Slots</label><input type="number" id="tfSlots" value="${t?t.maxSlots:''}"></div>
+    <div class="field"><label>Start Time</label><input type="datetime-local" id="tfStart" value="${t?toISO(t.startTime):''}"></div>
+    <div class="field"><label>Status</label>
+      <select id="tfStatus"><option value="open" ${t&&t.status==='open'?'selected':''}>Open</option><option value="closed" ${t&&t.status==='closed'?'selected':''}>Closed</option></select>
+    </div>
+    <button class="btn" onclick="saveTournament(${t?`'${t.id}'`:'null'})">Save Tournament</button>
+  `);
+}
+async function saveTournament(id){
+  const data = {
+    title: document.getElementById('tfTitle').value.trim(),
+    game: document.getElementById('tfGame').value.trim(),
+    imageUrl: document.getElementById('tfImage').value.trim(),
+    entryFee: Number(document.getElementById('tfEntry').value)||0,
+    prizePool: Number(document.getElementById('tfPrize').value)||0,
+    maxSlots: Number(document.getElementById('tfSlots').value)||0,
+    startTime: document.getElementById('tfStart').value ? new Date(document.getElementById('tfStart').value) : null,
+    status: document.getElementById('tfStatus').value,
+  };
+  if(!data.title) return toast('Title is required', 'err');
+  try{
+    if(id){
+      await db.collection('tournaments').doc(id).update(data);
+    } else {
+      await db.collection('tournaments').add({ ...data, joinedCount:0, roomId:'', roomPassword:'', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    }
+    closeModal();
+    toast('Tournament saved');
+  }catch(e){ toast(e.message, 'err'); }
+}
+async function deleteTournament(id){
+  if(!confirm('Delete this tournament permanently?')) return;
+  try{ await db.collection('tournaments').doc(id).delete(); toast('Tournament deleted'); }
+  catch(e){ toast(e.message, 'err'); }
+}
+function openRoomUpdateModal(id){
+  const t = adminTournamentsCache.find(x=>x.id===id);
+  openModal(`
+    <p class="modal-title">Update Room Info</p>
+    <p class="modal-sub">This unlocks the Room ID/Password for all joined players instantly.</p>
+    <div class="field"><label>Room ID</label><input id="rmId" value="${t?esc(t.roomId||''):''}"></div>
+    <div class="field"><label>Room Password</label><input id="rmPass" value="${t?esc(t.roomPassword||''):''}"></div>
+    <button class="btn mint" onclick="saveRoomInfo('${id}')">Update & Unlock</button>
+  `);
+}
+async function saveRoomInfo(id){
+  const roomId = document.getElementById('rmId').value.trim();
+  const roomPassword = document.getElementById('rmPass').value.trim();
+  try{
+    await db.collection('tournaments').doc(id).update({ roomId, roomPassword });
+    closeModal();
+    toast('Room info updated — players can now see it');
+  }catch(e){ toast(e.message, 'err'); }
+}
+
+/* ---- Declare Winner ---- */
+async function openDeclareWinnerModal(tournamentId){
+  const t = adminTournamentsCache.find(x=>x.id===tournamentId);
+  if(!t) return;
+  openModal(`<p class="modal-title">Declare Winner</p><p class="modal-sub">Loading participants...</p>`);
+  try{
+    const snap = await db.collection('my_matches').where('tournamentId','==',tournamentId).get();
+    const participants = snap.docs.map(d=>({id:d.id, ...d.data()}));
+    if(!participants.length){
+      openModal(`<p class="modal-title">Declare Winner</p><div class="empty-state"><i class="fa-solid fa-users-slash"></i>No one has joined this tournament yet</div>`);
+      return;
+    }
+    const rows = participants.map(p=>`
+      <div class="list-item" style="padding:10px 4px;">
+        <input type="radio" name="winnerPick" value="${p.userId}" id="wp-${p.id}" ${t.winnerId===p.userId?'checked':''} style="width:18px;height:18px;">
+        <label for="wp-${p.id}" class="lbl" style="cursor:pointer;">${esc(userNameById(p.userId))}</label>
+      </div>`).join('');
+    openModal(`
+      <p class="modal-title">Declare Winner</p>
+      <p class="modal-sub">${esc(t.title)} — select the winning player. Prize is credited to their wallet instantly.</p>
+      <div class="card" style="max-height:240px;overflow-y:auto;">${rows}</div>
+      <div class="field"><label>Prize Amount (₹)</label><input type="number" id="prizeAmountInput" value="${t.prizePool||0}" min="0"></div>
+      ${t.winnerId ? `<div class="err-msg" style="background:rgba(255,184,77,.12);color:var(--amber);border-color:rgba(255,184,77,.3);">A winner was already declared (${esc(t.winnerName)}). Changing it will NOT auto-reverse their previous payout — adjust their wallet manually if needed.</div>` : ''}
+      <button class="btn mint" onclick="confirmDeclareWinner('${tournamentId}')">Confirm Winner</button>
+    `);
+  }catch(e){
+    toast('Could not load participants: ' + e.message, 'err');
+    closeModal();
+  }
+}
+
+async function confirmDeclareWinner(tournamentId){
+  const picked = document.querySelector('input[name="winnerPick"]:checked');
+  const prizeAmount = Number(document.getElementById('prizeAmountInput').value);
+  if(!picked) return toast('Select a winner', 'err');
+  if(isNaN(prizeAmount) || prizeAmount < 0) return toast('Enter a valid prize amount', 'err');
+  const winnerId = picked.value;
+  const winnerName = userNameById(winnerId);
+  const t = adminTournamentsCache.find(x=>x.id===tournamentId);
+
+  try{
+    const matchesSnap = await db.collection('my_matches').where('tournamentId','==',tournamentId).get();
+    const batch = db.batch();
+
+    batch.update(db.collection('tournaments').doc(tournamentId), {
+      winnerId, winnerName, prizeAwarded: prizeAmount, status: 'completed'
+    });
+
+    if(prizeAmount > 0){
+      batch.update(db.collection('users').doc(winnerId), {
+        wallet: firebase.firestore.FieldValue.increment(prizeAmount)
+      });
+      const txnRef = db.collection('transactions').doc();
+      batch.set(txnRef, {
+        userId: winnerId, type:'prize', amount: prizeAmount, direction:'in', status:'completed',
+        note: `Winner — ${t ? t.title : 'Tournament'}`, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+
+    matchesSnap.docs.forEach(d=>{
+      const status = d.data().userId === winnerId ? 'won' : 'lost';
+      batch.update(d.ref, { status });
+    });
+
+    await batch.commit();
+    closeModal();
+    toast(`${winnerName} declared winner 🏆`);
+  }catch(e){
+    toast(e.message, 'err');
+  }
+}
+
+/* ---- Deposits/Withdrawals admin ---- */
+function renderAdminRequests(elId, list, kind){
+  const el = document.getElementById(elId);
+  if(!list.length){ el.innerHTML = `<div class="empty-state"><i class="fa-solid fa-inbox"></i>No ${kind} requests</div>`; return; }
+  el.innerHTML = list.map(r=>`
+    <div class="admin-list-item">
+      <div class="top-row">
+        <div><div class="name">₹${fmtMoney(r.amount)} — ${esc(userNameById(r.userId))}</div>
+        <div class="sub">${kind==='deposit'?('UTR: '+esc(r.utr||'-')):('UPI: '+esc(r.upi||'-'))} • ${fmtDate(r.createdAt)}</div></div>
+        <span class="status-pill ${esc(r.status)}">${esc(r.status)}${r.approvedAmount!=null && r.approvedAmount!==r.amount ? ' ('+ (kind==='withdraw'?'partial: ₹'+fmtMoney(r.approvedAmount):'') +')' : ''}</span>
+      </div>
+      ${r.status==='pending' ? `
+      ${kind==='withdraw' ? `
+      <div class="field" style="margin:10px 0 0;">
+        <label>Approve amount (₹) — reduce to pay less, difference auto-refunds to wallet</label>
+        <input type="number" id="appAmt-${r.id}" value="${r.amount}" min="1" max="${r.amount}">
+      </div>` : ''}
+      <div class="actions">
+        <button class="btn mint small" onclick="approveRequest('${r.id}','${kind}')">Approve</button>
+        <button class="btn danger small" onclick="rejectRequest('${r.id}','${kind}','${r.userId}',${r.amount})">Reject</button>
+      </div>` : ''}
+    </div>`).join('');
+}
+
+async function approveRequest(reqId, kind){
+  // For withdrawals, read the (possibly reduced) approve amount from the input field.
+  let approveAmount = null;
+  if(kind === 'withdraw'){
+    const input = document.getElementById(`appAmt-${reqId}`);
+    approveAmount = Number(input ? input.value : NaN);
+    if(!approveAmount || approveAmount <= 0) return toast('Enter a valid approve amount', 'err');
+  }
+  try{
+    await db.runTransaction(async(tx)=>{
+      const reqRef = db.collection('wallet_requests').doc(reqId);
+      const reqSnap = await tx.get(reqRef);
+      const req = reqSnap.data();
+      if(req.status !== 'pending') throw new Error('Request already processed');
+      const userRef = db.collection('users').doc(req.userId);
+
+      if(kind === 'deposit'){
+        tx.update(userRef, { wallet: firebase.firestore.FieldValue.increment(req.amount) });
+        tx.update(reqRef, { status:'approved', processedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        const txnRef = db.collection('transactions').doc();
+        tx.set(txnRef, {
+          userId: req.userId, type: kind, amount: req.amount, direction:'in', status:'completed',
+          note: 'Deposit approved', createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } else {
+        // withdraw: amount was already deducted (held) at request time.
+        if(approveAmount > req.amount) throw new Error('Approve amount cannot exceed requested amount');
+        const diff = req.amount - approveAmount;
+        if(diff > 0){
+          // refund the reduced portion back to the wallet
+          tx.update(userRef, { wallet: firebase.firestore.FieldValue.increment(diff) });
+        }
+        tx.update(reqRef, { status:'approved', approvedAmount: approveAmount, processedAt: firebase.firestore.FieldValue.serverTimestamp() });
+
+        const txnRef = db.collection('transactions').doc();
+        tx.set(txnRef, {
+          userId: req.userId, type:'withdraw', amount: approveAmount, direction:'out', status:'completed',
+          note: diff > 0 ? `Withdrawal approved (reduced from ₹${fmtMoney(req.amount)})` : 'Withdrawal approved',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        if(diff > 0){
+          const refundRef = db.collection('transactions').doc();
+          tx.set(refundRef, {
+            userId: req.userId, type:'refund', amount: diff, direction:'in', status:'completed',
+            note: `Refund of ₹${fmtMoney(diff)} — withdrawal amount reduced by admin`,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        }
+      }
+    });
+    toast('Request approved');
+  }catch(e){ toast(e.message, 'err'); }
+}
+async function rejectRequest(reqId, kind, userId, amount){
+  try{
+    await db.runTransaction(async(tx)=>{
+      const reqRef = db.collection('wallet_requests').doc(reqId);
+      const reqSnap = await tx.get(reqRef);
+      const req = reqSnap.data();
+      if(req.status !== 'pending') throw new Error('Request already processed');
+      const userRef = db.collection('users').doc(userId);
+
+      if(kind === 'withdraw'){
+        // refund the held amount back to wallet
+        tx.update(userRef, { wallet: firebase.firestore.FieldValue.increment(amount) });
+      }
+      tx.update(reqRef, { status:'rejected', processedAt: firebase.firestore.FieldValue.serverTimestamp() });
+
+      const txnRef = db.collection('transactions').doc();
+      tx.set(txnRef, {
+        userId, type: kind==='withdraw'?'refund':kind, amount,
+        direction: kind==='withdraw' ? 'in' : 'out', status:'completed',
+        note: `${kind==='deposit'?'Deposit':'Withdrawal'} rejected${kind==='withdraw'?' — amount refunded':''}`,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+    toast('Request rejected');
+  }catch(e){ toast(e.message, 'err'); }
+}
+
+/* ---- Users admin ---- */
+function renderAdminUsers(){
+  const el = document.getElementById('adminUserList');
+  if(!el) return;
+  const q = (document.getElementById('userSearchInput')?.value || '').toLowerCase();
+  const list = adminUsersCache.filter(u => !q || (u.name||'').toLowerCase().includes(q) || (u.email||'').toLowerCase().includes(q));
+  if(!list.length){ el.innerHTML = `<div class="empty-state"><i class="fa-solid fa-users"></i>No users found</div>`; return; }
+  el.innerHTML = list.map(u=>`
+    <div class="admin-list-item">
+      <div class="top-row">
+        <div><div class="name">${esc(u.name)}</div><div class="sub">${esc(u.email)}</div></div>
+        <div class="name" style="color:var(--mint);">₹${fmtMoney(u.wallet)}</div>
+      </div>
+      <div class="actions">
+        <button class="btn secondary small" onclick="openEditWalletModal('${u.id}')">Edit Wallet</button>
+      </div>
+    </div>`).join('');
+}
+function openEditWalletModal(uid){
+  const u = adminUsersCache.find(x=>x.id===uid);
+  openModal(`
+    <p class="modal-title">Edit Wallet — ${esc(u.name)}</p>
+    <div class="field"><label>New Wallet Balance (₹)</label><input type="number" id="ewBalance" value="${u.wallet||0}"></div>
+    <button class="btn mint" onclick="saveWalletEdit('${uid}')">Update Balance</button>
+  `);
+}
+async function saveWalletEdit(uid){
+  const val = Number(document.getElementById('ewBalance').value);
+  if(isNaN(val) || val < 0) return toast('Enter a valid amount', 'err');
+  try{
+    await db.collection('users').doc(uid).update({ wallet: val });
+    closeModal();
+    toast('Wallet balance updated');
+  }catch(e){ toast(e.message, 'err'); }
+}
+
+/* ---- Support admin ---- */
+function renderAdminSupport(tickets){
+  const el = document.getElementById('adminSupportList');
+  if(!tickets.length){ el.innerHTML = `<div class="empty-state"><i class="fa-solid fa-headset"></i>No support tickets</div>`; return; }
+  el.innerHTML = tickets.map(t=>`
+    <div class="admin-list-item">
+      <div class="top-row">
+        <div><div class="name">${esc(t.subject)}</div><div class="sub">${esc(t.userName)} (${esc(t.userEmail)})</div></div>
+        <span class="status-pill ${t.status==='open'?'pending':'approved'}">${esc(t.status)}</span>
+      </div>
+      <p class="sub" style="margin:8px 0;">${esc(t.message)}</p>
+      ${t.reply ? `<div style="background:var(--surface2);border-radius:10px;padding:10px;font-size:12.5px;margin-bottom:10px;"><b style="color:var(--mint);">Reply sent:</b> ${esc(t.reply)}</div>` : ''}
+      <div class="actions">
+        <button class="btn secondary small" onclick="openReplyModal('${t.id}')">Reply</button>
+        ${t.status==='open' ? `<button class="btn mint small" onclick="resolveTicket('${t.id}')">Mark Resolved</button>` : ''}
+      </div>
+    </div>`).join('');
+}
+function openReplyModal(id){
+  openModal(`
+    <p class="modal-title">Reply to Ticket</p>
+    <div class="field"><label>Your Reply</label><textarea id="replyText" rows="4" placeholder="Type your response..."></textarea></div>
+    <button class="btn" onclick="sendReply('${id}')">Send Reply</button>
+  `);
+}
+async function sendReply(id){
+  const reply = document.getElementById('replyText').value.trim();
+  if(!reply) return toast('Reply cannot be empty', 'err');
+  try{
+    await db.collection('support_tickets').doc(id).update({ reply });
+    closeModal();
+    toast('Reply sent');
+  }catch(e){ toast(e.message, 'err'); }
+}
+async function resolveTicket(id){
+  try{ await db.collection('support_tickets').doc(id).update({ status:'resolved' }); toast('Ticket resolved'); }
+  catch(e){ toast(e.message, 'err'); }
+}
+
+/* ---- Settings admin ---- */
+async function saveSettings(){
+  const upiId = document.getElementById('settingsUpi').value.trim();
+  const qrImageUrl = document.getElementById('settingsQr').value.trim();
+  try{
+    await db.collection('settings').doc('payment').set({ upiId, qrImageUrl }, {merge:true});
+    toast('Payment settings saved');
+  }catch(e){ toast(e.message, 'err'); }
+}
+
+/* ---------------- Boot ---------------- */
+// Show loading screen briefly then let onAuthStateChanged decide what to show.
+setTimeout(()=>{ document.getElementById('loadingScreen').classList.add('hidden'); }, 1200);
+</script>
+</body>
+</html>
